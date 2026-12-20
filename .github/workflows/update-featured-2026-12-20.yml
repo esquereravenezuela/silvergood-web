@@ -1,0 +1,44 @@
+name: Update featured photo 2026-12-20
+
+on:
+  push:
+    paths:
+      - ".github/workflows/update-featured-2026-12-20.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-featured:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Rename photo and update featured section
+        run: |
+          set -euo pipefail
+          if [ -f "assets/37dac73c804206255e68b8c07c2d7368508c2d58d4488850f22eb270c1d6904b.jpg" ]; then
+            git mv "assets/37dac73c804206255e68b8c07c2d7368508c2d58d4488850f22eb270c1d6904b.jpg" "assets/featured-basement-gravel-layout-2026-12-20.jpg"
+          fi
+          test -f "assets/featured-basement-gravel-layout-2026-12-20.jpg"
+          grep -qF 'assets/featured-basement-gravel-plumbing-2026-12-18.jpg' index.html
+          grep -qF 'Every detail planned — plumbing rough-ins and proper prep before the slab.' index.html
+          sed -i '/<section class="featured" id="featured">/,/<\/section>/ { s|assets/featured-basement-gravel-plumbing-2026-12-18.jpg|assets/featured-basement-gravel-layout-2026-12-20.jpg|g; s|Every detail planned — plumbing rough-ins and proper prep before the slab.|Laid out and ready — complete gravel base, plumbing and layout marked before the pour.|g; s|<time datetime="2026-12-18">December 18, 2026</time>|<time datetime="2026-12-20">December 20, 2026</time>|g; s|datetime="2026-12-18"|datetime="2026-12-20"|g; s|December 18, 2026|December 20, 2026|g; }' index.html
+          grep -qF 'assets/featured-basement-gravel-layout-2026-12-20.jpg' index.html
+          grep -qF 'Laid out and ready — complete gravel base, plumbing and layout marked before the pour.' index.html
+          grep -qF 'datetime="2026-12-20"' index.html
+          grep -qF 'December 20, 2026' index.html
+          if grep -qF 'assets/featured-basement-gravel-plumbing-2026-12-18.jpg' index.html; then echo "Old featured image still referenced"; exit 1; fi
+          git diff --stat
+          git status --short
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html assets
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 1; fi
+          git commit -m "Daily featured photo 2026-12-20"
+          git push origin main
