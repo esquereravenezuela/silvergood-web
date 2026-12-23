@@ -1,0 +1,68 @@
+name: Update featured photo 2026-12-23
+on:
+  push:
+    paths:
+      - '.github/workflows/update-featured-2026-12-23.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update featured section
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          orig_len = len(s)
+          assert orig_len > 1000000, orig_len
+          m = re.search(r'<section[^>]*\bid="featured"[^>]*>', s)
+          assert m, 'featured section not found'
+          start = m.start()
+          end = s.index('</section>', start)
+          sec = s[start:end]
+          img_m = re.search(r'<img\b[^>]*>', sec, re.S)
+          assert img_m, 'featured img not found'
+          img = img_m.group(0)
+          new_img, n1 = re.subn(r'\bsrc="[^"]*"', 'src="assets/featured-townhome-window-wells-2026-12-23.jpg"', img, count=1)
+          assert n1 == 1, 'src not replaced'
+          new_img, n2 = re.subn(r'\balt="[^"]*"', 'alt="Townhome foundations in progress with wood window wells and waterproofed concrete walls"', new_img, count=1)
+          assert n2 == 1, 'alt not replaced'
+          sec = sec[:img_m.start()] + new_img + sec[img_m.end():]
+          caption = 'Townhome foundations in progress \u2014 wood window wells and waterproofed concrete walls, ready for backfill.'
+          sec, n3 = re.subn(r'(<figcaption\b[^>]*>).*?(</figcaption>)', lambda mo: mo.group(1) + caption + mo.group(2), sec, count=1, flags=re.S)
+          assert n3 == 1, 'figcaption not replaced'
+          def repl_time(mo):
+              tag, inner, close = mo.group(1), mo.group(2), mo.group(3)
+              tag2, n = re.subn(r'\bdatetime="[^"]*"', 'datetime="2026-12-23"', tag, count=1)
+              assert n == 1, 'datetime not replaced'
+              inner2, n = re.subn(r'(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}', 'December 23, 2026', inner, count=1)
+              if n == 0:
+                  inner2 = 'December 23, 2026'
+              return tag2 + inner2 + close
+          fd = re.search(r'<p[^>]*class="[^"]*featured-date[^"]*"[^>]*>', sec)
+          assert fd, 'featured-date not found'
+          tail = sec[fd.start():]
+          tail2, n4 = re.subn(r'(<time\b[^>]*>)(.*?)(</time>)', repl_time, tail, count=1, flags=re.S)
+          assert n4 == 1, 'time not replaced'
+          sec = sec[:fd.start()] + tail2
+          s = s[:start] + sec + s[end:]
+          assert 'assets/featured-townhome-window-wells-2026-12-23.jpg' in s
+          assert caption in s
+          assert 'datetime="2026-12-23"' in s
+          assert 'December 23, 2026' in s
+          assert abs(len(s) - orig_len) < 2000, (orig_len, len(s))
+          p.write_text(s, encoding='utf-8')
+          print('updated featured section', orig_len, len(s))
+          PY
+      - name: Commit featured update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Daily featured photo 2026-12-23"
+          git push
