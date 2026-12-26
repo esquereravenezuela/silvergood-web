@@ -1,0 +1,50 @@
+name: Daily featured 2026-12-26
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update featured section
+        run: |
+          python3 << 'PY'
+          import re, pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          m = re.search(r'<section[^>]*class="featured"[^>]*id="featured"[^>]*>', s)
+          assert m, 'featured section start not found'
+          start = m.start()
+          end = s.find('</section>', m.end())
+          assert end != -1, 'featured section end not found'
+          end += len('</section>')
+          sec = s[start:end]
+          orig = sec
+          sec, n1 = re.subn(r'(<img\b[^>]*\bsrc=")[^"]*(")', r'\g<1>assets/featured-foundation-formwork-closeup-2026-12-26.jpg\g<2>', sec, count=1)
+          assert n1 == 1, 'img src not replaced'
+          sec, n2 = re.subn(r'(<img\b[^>]*\balt=")[^"]*(")', r'\g<1>Close-up of foundation formwork in a trench\g<2>', sec, count=1)
+          assert n2 == 1, 'img alt not replaced'
+          caption = 'Foundation formwork up close ' + chr(8212) + ' precision in every panel, ready for the pour.'
+          sec, n3 = re.subn(r'(<figcaption\b[^>]*>).*?(</figcaption>)', lambda mm: mm.group(1) + caption + mm.group(2), sec, count=1, flags=re.S)
+          assert n3 == 1, 'figcaption not replaced'
+          sec, n4 = re.subn(r'<time\b[^>]*>.*?</time>', '<time datetime="2026-12-26">December 26, 2026</time>', sec, count=1, flags=re.S)
+          assert n4 == 1, 'time not replaced'
+          assert sec != orig
+          assert 'assets/featured-foundation-formwork-closeup-2026-12-26.jpg' in sec
+          assert caption in sec
+          assert 'December 26, 2026' in sec
+          p.write_text(s[:start] + sec + s[end:], encoding='utf-8')
+          print('featured updated ok')
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No changes"; exit 1; fi
+          git commit -m "Daily featured photo 2026-12-26"
+          git push
