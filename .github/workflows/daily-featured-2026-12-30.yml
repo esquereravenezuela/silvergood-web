@@ -1,0 +1,58 @@
+name: Daily featured 2026-12-30
+
+on:
+  push:
+    paths:
+      - ".github/workflows/daily-featured-2026-12-30.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-featured:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update featured section only
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import re, sys
+          from pathlib import Path
+          p = Path('index.html')
+          html = p.read_text(encoding='utf-8')
+          m = re.search(r'<section[^>]*id="featured"[^>]*>.*?</section>', html, re.S)
+          if not m:
+              sys.exit('featured section not found')
+          sec = m.group(0)
+          old_src = 'assets/featured-foundation-slab-2026-12-29.jpg'
+          new_src = 'assets/featured-foundation-waterproofing-2026-12-30.jpg'
+          if old_src not in sec:
+              sys.exit('expected previous featured src not found')
+          if '2026-12-29' not in sec or 'December 29, 2026' not in sec:
+              sys.exit('expected previous featured date not found')
+          sec, n = re.subn(re.escape(old_src), new_src, sec, count=1)
+          if n != 1: sys.exit('src replace failed')
+          sec, n = re.subn(r'(<img\b[^>]*?\balt=")[^"]*(")', r'\g<1>Foundation wall waterproofing with worker in trench and gravel drainage\g<2>', sec, count=1)
+          if n != 1: sys.exit('alt replace failed')
+          caption = 'Foundation wall waterproofing \u2014 sealed, drained and protected for the long term.'
+          sec, n = re.subn(r'(<figcaption\b[^>]*>).*?(</figcaption>)', lambda mm: mm.group(1) + caption + mm.group(2), sec, count=1, flags=re.S)
+          if n != 1: sys.exit('figcaption replace failed')
+          sec, n = re.subn(r'datetime="2026-12-29"', 'datetime="2026-12-30"', sec, count=1)
+          if n != 1: sys.exit('datetime replace failed')
+          sec, n = re.subn(r'December 29, 2026', 'December 30, 2026', sec, count=1)
+          if n != 1: sys.exit('visible date replace failed')
+          p.write_text(html[:m.start()] + sec + html[m.end():], encoding='utf-8')
+          PY
+          grep -F 'assets/featured-foundation-waterproofing-2026-12-30.jpg' index.html
+          grep -F 'Foundation wall waterproofing — sealed, drained and protected for the long term.' index.html
+          grep -F 'December 30, 2026' index.html
+          grep -F 'datetime="2026-12-30"' index.html
+          git mv assets/9fbb69992c1adce9b36f64ddd30d8d1b7373d3f19c109957dfcc7b346945d7a8.jpg assets/featured-foundation-waterproofing-2026-12-30.jpg
+          test -f assets/featured-foundation-waterproofing-2026-12-30.jpg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Update featured photo to December 30, 2026"
+          git push origin HEAD:main
